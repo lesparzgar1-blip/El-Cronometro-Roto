@@ -1,9 +1,31 @@
 ﻿//Variables globales del resumen: se acumulan durante toda la ejecucion del programa
+
 int operaciones = 0; // Cuenta cuantas expediciones se han cobrado
 double recaudacion = 0; // Suma de los totales finales de todas las expediciones
 double importeMasCaro = 0;// Mayor total final registrado hasta ahora
 string clienteMasCaro = "";//Responsable de esa expedicion mas cara
 bool salir = false;// Bandera que controla el bucle del menu principal
+
+
+
+string [] nombresExpediciones = {"El Santuario Olvidado", "El Templo del Tiempo", "La camara de los Sabios"};
+double[] preciosExpediciones = {50, 55, 60};
+
+string[] nombresExtras = {"Ayuda del explorador", "Tiempo adicional", "Reliquia del templo"};
+double[] preciosExtras = {5, 8, 7};
+
+string [] nombresModalidades = {"Estandar", "Especial"};
+double[]  recargos = {0, 10};
+
+
+
+int [,] informe = new int [3, 2];
+List <string> historialNombres = new List<string>();
+List <double> historialTotales = new List<double>();
+Dictionary <int, string> justificantes = new Dictionary<int, string>();
+string[] dias = {"Lunes", "Martes","Miercoles","Jueves","Viernes","Sabado","Domingo"};
+bool[,] ocupadas = new bool[7, 3];
+
 
 // Bucle del menú principal: se repite hasta que el usuario elige 0 (salir pasa a true)
 while (salir == false)
@@ -16,6 +38,9 @@ Console.WriteLine("=========================");
 Console.WriteLine("MENU PRINCIPAL");
 Console.WriteLine("1.Nueva expedicion");
 Console.WriteLine("2.Resumen de actividad");
+Console.WriteLine($"3.Historial");
+Console.WriteLine("4.Informe de actividad");
+Console.WriteLine("5.Reservas");
 Console.WriteLine("0.Salir");
 
 Console.Write("¿Que opcion escogera?");
@@ -26,17 +51,7 @@ switch (opcion)
 {
     case 1:
     // Pedir nombre del responsable: se repite mientras se deje vacío
-    string Nombre = "";
-    while (Nombre == "")
-    {
-    Console.Write("Nombre del participante:");
-    Nombre = Console.ReadLine();
-    if (Nombre == "")
-    {
-        Console.WriteLine("No se ha escrito nada");
-    }
-
-    }
+    string Nombre = LeerTextoObligatorio("Nombre del participante:");
 
 // Validar número de participantes: solo se acepta entre 2 y 6
     int numeroparticipantes = 0;
@@ -65,7 +80,7 @@ switch (opcion)
     Console.WriteLine("3. La camara de los Sabios - 60€ ");
 
     Console.Write("Seleccione su expedicion:");
-    expedicion = int.Parse(Console.ReadLine().ToUpper());
+    expedicion = int.Parse(Console.ReadLine());
 
     if(expedicion >= 1 && expedicion <= 3)
     {
@@ -337,6 +352,27 @@ switch (opcion)
         }
     break;
 
+     case 3:
+        //Bucle que muestra cuantas salas hay disponibles de cada dia de la semana
+        Console.WriteLine("Historial pendiente");
+    break;
+
+    case 5:
+        for (int d = 0; d < dias.Length; d++)
+            {
+                Console.WriteLine($"{dias[d]}: {ContarLibres(ocupadas, d)} salas disponibles");
+            }
+        
+        int diaReserva = LeerOpcion("Dia (1 = Lunes, 2 = Martes, 3 = Miercoles, 4 = Jueves, 5 = Viernes, 6 = Sabado, 7 = Domingo):", 1, 7) - 1;
+        int salaReservada = ElegirExpedicion(nombresExpediciones, preciosExpediciones);
+        Reservar(ocupadas, diaReserva, salaReservada);
+
+    break;
+
+    case 4:
+        MostrarInforme(informe, nombresExpediciones, nombresModalidades);
+    break;
+
     case 0:
     // Poner salir a true para que el while termine, y mostrar el resumen final
     salir = true;
@@ -354,4 +390,246 @@ switch (opcion)
     }
 }
 
+//-METODOS DE LECTURA---
+static string LeerTextoObligatorio (string mensaje)
+{
+    string texto = "";
+    while (texto.Trim() == "")
+    {
+     Console.Write(mensaje); 
+     texto = Console.ReadLine() ?? "";
 
+     if (texto.Trim() == "")
+        {
+            Console.WriteLine("NO se ha escrito nada");
+        }  
+    }
+    return texto;
+
+}
+
+static int LeerOpcion (string mensaje, int minimo, int maximo)
+{
+    int opcion = minimo - 1 ;
+
+    while (opcion < minimo || opcion > maximo)
+    {
+        Console.Write(mensaje);
+        opcion = int.Parse(Console.ReadLine());
+
+        if (opcion < minimo || opcion > maximo)
+        {
+            Console.WriteLine("ERROR: opción fuera de rango");
+        }
+
+    }
+    return opcion;
+}
+
+static void MostrarMenu()
+{
+Console.WriteLine("=========================");
+Console.WriteLine("    EL CRONOMETRO ROTO   ");
+Console.WriteLine("=========================");
+
+Console.WriteLine("MENU PRINCIPAL");
+Console.WriteLine("1.Nueva expedicion");
+Console.WriteLine("2.Resumen de actividad");
+Console.WriteLine($"3.Historial");
+Console.WriteLine("4.Informe de actividad");
+Console.WriteLine("5.Reservas");
+Console.WriteLine("0.Salir");
+
+}
+
+static double LeerDinero(double totalApagar)
+{
+    double dinero = 0;
+
+    while (dinero < totalApagar){
+        Console.WriteLine($"Importe a pagar: {totalApagar}€. Introduzca el dinero:");
+        dinero = double.Parse(Console.ReadLine());
+
+    if(dinero < totalApagar)
+        {
+        Console.WriteLine($"ERROR: Faltan {totalApagar - dinero}€.");
+            
+        }
+    }
+    
+    return dinero;
+}
+
+static int ElegirExpedicion (string [] nombreExpediciones, double[] preciosExpediciones)
+{
+    for (int i = 0; i < nombreExpediciones.Length; i++)
+    {
+        Console.WriteLine($"{i + 1}- {nombreExpediciones[i]}: {preciosExpediciones[i]}€");
+        
+    }
+    int opcionElegida = LeerOpcion("Seleccione su expedicion:", 1, nombreExpediciones.Length);
+    return opcionElegida - 1;
+
+}
+
+static List<int>GestionarExtras(string[] nombresExtras , double[] preciosExtras)
+{
+    List<int> seleccion = new List<int>();
+
+    int opcion = -1;
+
+    while(opcion != 0)
+    {
+        for (int i = 0; i < nombresExtras.Length; i++)
+        {
+            Console.WriteLine($"{i + 1} {nombresExtras[i]} {preciosExtras[i]} ");
+        }
+        Console.WriteLine("Pulse 0 para terminar");
+        opcion= LeerOpcion("Selecione un extra:", 0, nombresExtras.Length);
+
+    if (opcion >= 1 && opcion <= nombresExtras.Length)
+        {
+           int indice = opcion -  1;
+
+        if (seleccion.Contains(indice))
+            {
+                seleccion.Remove(indice);
+             Console.WriteLine($"Extra:{nombresExtras[indice]} eliminado");
+            }
+            else
+            {
+                seleccion.Add(indice);
+            Console.WriteLine($"Extra:{nombresExtras[indice]} añadido");
+            }
+        }
+
+        double totalExtras = 0;
+        for (int i = 0; i < seleccion.Count; i++)
+        {
+            totalExtras += preciosExtras[seleccion[i]];
+        }
+        Console.WriteLine($"Extras seleccionados: {seleccion.Count}");
+        Console.WriteLine($"Total provisional: {totalExtras}€");
+    }
+    return seleccion;
+}
+
+static string GenerarJustificante(int numOperacion, string nombreResponsable, string expedicion, List<int> extrasIndices,string[] nombresExtras,string modalidad, double totalFinal, double cambio)
+{
+    string justificante = "";
+
+    justificante += $"--- JUSTIFICANTE Nº {numOperacion} ---\n";
+    
+    justificante += $"Responsable: {nombreResponsable}\n";
+    
+    justificante += $"Expedicion: {expedicion}\n";
+    
+    justificante += $"Modalidad: {modalidad}\n";
+    
+    justificante += $"Total: {totalFinal}\n";
+    
+    justificante += $"Cambio: {cambio}\n";
+
+    justificante += $"Extra:\n";
+
+    if (extrasIndices.Count == 0)
+    {
+        justificante += "NINGUNO\n";
+    }
+    else
+    {
+        for(int i = 0; i < extrasIndices.Count; i++)
+        {
+            justificante += $" {nombresExtras[extrasIndices[i]]}\n";
+        }
+    }
+
+return justificante;
+}
+
+static double calcularTotal(double precioBase, double totalExtras, double precioModalidad)
+{
+    double subtotal = 0;
+    double descuento = 0;
+    subtotal = precioBase + totalExtras + precioModalidad;
+
+    if (subtotal >= 70)
+    {
+        descuento = subtotal * 0.10;
+    }
+    
+    double totalfinal = subtotal - descuento;
+    return totalfinal;
+}
+
+static int ElegirModalidad (string [] nombres, double [] recargos)
+{
+    for (int i = 0; i < nombres.Length; i++)
+    {
+        Console.WriteLine($"{i + 1}- {nombres[i]} {recargos[i]}");
+    }
+
+    int opcionElegida = LeerOpcion("Seleccione su modalidad:", 1, nombres.Length);
+
+    return opcionElegida - 1 ;
+}
+
+static int ContarLibres (bool[,] ocupadas, int dia)
+{
+    int libres = 0;
+
+    for (int i = 0; i < ocupadas.GetLength(1); i++)
+    {
+        if (!ocupadas [dia, i] )
+        {
+            libres++;
+        }
+    }
+    return libres;
+
+}
+
+static void Reservar(bool[,] ocupadas, int dia, int sala)
+{
+    if (ocupadas [dia, sala] )
+    {
+        Console.WriteLine("Esa sala ya esta reservada ese dia");
+    }
+    else
+    {
+        ocupadas [dia, sala] = true;
+        Console.WriteLine("Reserva realizada");
+    }
+}
+
+static void MostrarInforme(int[,] informe, string[] expediciones, string[] modalidades)
+{
+    int totalSesion = 0;
+
+    for(int f = 0; f < informe.GetLength(0); f++)
+    {
+        int totalFIla = 0;
+        Console.WriteLine(expediciones[f]);
+
+        for ( int h = 0; h < informe.GetLength(1); h++)
+        {
+            Console.WriteLine($"{modalidades [h]}: {informe [f, h]}");
+            totalFIla += informe[f, h];
+        }
+        Console.WriteLine($"Total: {totalFIla}");
+        totalSesion += totalFIla;
+    }
+
+    for (int c= 0; c < informe.GetLength(1); c++)
+    {
+        int totalColumna = 0;
+
+        for (int f = 0; f < informe.GetLength(0); f++)
+        {
+            totalColumna += informe[f, c];
+        }
+
+        Console.WriteLine($"Total {modalidades[c]}: {totalColumna}");        
+    }
+    Console.WriteLine($"Total de la sesion: {totalSesion}");
+}
